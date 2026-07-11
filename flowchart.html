@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Todo App — Flowcharts</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      min-height: 100vh;
+      padding: 40px 20px;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 2rem;
+      margin-bottom: 8px;
+      color: #f8fafc;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #94a3b8;
+      margin-bottom: 40px;
+    }
+
+    .diagram-section {
+      background: #1e293b;
+      border-radius: 16px;
+      padding: 32px;
+      margin-bottom: 32px;
+    }
+
+    .diagram-section h2 {
+      font-size: 1.3rem;
+      margin-bottom: 24px;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .mermaid {
+      display: flex;
+      justify-content: center;
+      background: #0f172a;
+      border-radius: 12px;
+      padding: 30px;
+    }
+
+    @media (max-width: 768px) {
+      .diagram-section {
+        padding: 20px;
+      }
+
+      .mermaid {
+        padding: 15px;
+        overflow-x: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>📊 Todo App — Flowcharts</h1>
+    <p class="subtitle">React + localStorage Architecture Visualized with Mermaid</p>
+
+    <!-- User Flow -->
+    <div class="diagram-section">
+      <h2>👤 User Flow</h2>
+      <pre class="mermaid">
+flowchart TD
+    Start([👤 User Opens App]) --> LoadData[📦 Load from localStorage]
+    LoadData --> CheckData{Data exists?}
+    CheckData -->|Yes| UseData[Use stored todos]
+    CheckData -->|No| UseInitial[Use initial sample todos]
+
+    UseData --> RenderUI[🎨 Render UI]
+    UseInitial --> RenderUI
+
+    RenderUI --> WaitUser[⏳ Wait for User Action]
+
+    WaitUser -->|Type + Enter| AddTodo[➕ Add New Todo]
+    AddTodo --> UpdateState[📝 Update State]
+    UpdateState --> SaveLS[💾 Save to localStorage]
+    SaveLS --> ReRender[🔄 Re-render UI]
+
+    WaitUser -->|Click Checkbox| ToggleTodo[☑️ Toggle Complete]
+    ToggleTodo --> UpdateState
+
+    WaitUser -->|Double Click| EditMode[✏️ Enter Edit Mode]
+    EditMode --> WaitSave{User Submit?}
+    WaitSave -->|Save| UpdateTodo[📝 Update Todo Text]
+    WaitSave -->|Cancel/Esc| CancelEdit[❌ Cancel Edit]
+    UpdateTodo --> UpdateState
+    CancelEdit --> ReRender
+
+    WaitUser -->|Click Trash| DeleteTodo[🗑️ Delete Todo]
+    DeleteTodo --> UpdateState
+
+    WaitUser -->|Click Filter| FilterTodos[🔍 Filter Todos]
+    FilterTodos --> ApplyFilter[Apply Filter Logic]
+    ApplyFilter --> ReRender
+
+    WaitUser -->|Click Clear Done| ClearCompleted[🧹 Clear Completed]
+    ClearCompleted --> UpdateState
+
+    WaitUser -->|Refresh Page| LoadData
+
+    style Start fill:#6366f1,color:#fff
+    style LoadData fill:#f59e0b,color:#fff
+    style SaveLS fill:#22c55e,color:#fff
+    style ReRender fill:#6366f1,color:#fff
+      </pre>
+    </div>
+
+    <!-- State Management -->
+    <div class="diagram-section">
+      <h2>⚛️ State Management</h2>
+      <pre class="mermaid">
+stateDiagram-v2
+    [*] --> AppMounted: App loads
+
+    AppMounted --> HasLocalStorage: Check localStorage
+    HasLocalStorage -->|Data exists| LoadTodos: Parse JSON
+    HasLocalStorage -->|Empty| UseInitial: Use default todos
+
+    LoadTodos --> TodosReady
+    UseInitial --> TodosReady
+
+    state TodosReady {
+        [*] --> AllTodos: Full todo list
+        AllTodos --> FilteredByAll: filter = 'all'
+        AllTodos --> FilteredByActive: filter = 'active'
+        AllTodos --> FilteredByCompleted: filter = 'completed'
+    }
+
+    TodosReady --> UserInteracts: User acts
+
+    state UserInteracts {
+        [*] --> Idle
+        Idle --> Adding: Type + Enter
+        Adding --> Idle: New todo added
+        Idle --> Toggling: Click checkbox
+        Toggling --> Idle: Toggle complete
+        Idle --> Editing: Double click text
+        Editing --> Saving: Submit edit
+        Editing --> Canceling: Press Esc/Cancel
+        Saving --> Idle: Text updated
+        Canceling --> Idle: No change
+        Idle --> Deleting: Click trash
+        Deleting --> Idle: Todo removed
+    }
+
+    UserInteracts --> TodosReady: State changes
+
+    TodosReady --> [*]: Page unmounts
+      </pre>
+    </div>
+
+    <!-- localStorage Operations -->
+    <div class="diagram-section">
+      <h2>💾 localStorage Sequence</h2>
+      <pre class="mermaid">
+sequenceDiagram
+    participant User as 👤 User
+    participant React as ⚛️ React App
+    participant Hook as 🪝 useLocalStorage
+    participant LS as 💾 localStorage
+    participant Browser as 🌐 Browser
+
+    Browser->>React: App mounts
+    React->>Hook: Initialize useLocalStorage('todos')
+    Hook->>LS: window.localStorage.getItem('todos')
+    LS-->>Hook: Return stored JSON or null
+    Hook-->>React: Return initial state
+
+    User->>React: Add todo
+    React->>Hook: setTodos(newTodos)
+    Hook->>LS: window.localStorage.setItem('todos', JSON.stringify(newTodos))
+    LS-->>Hook: Success
+    Hook-->>React: Trigger re-render
+    React-->>User: UI updates
+
+    User->>React: Refresh page
+    React->>Hook: Re-initialize
+    Hook->>LS: getItem('todos')
+    LS-->>Hook: Return persisted data
+    Hook-->>React: Restored state
+    React-->>User: Same todos shown ✓
+      </pre>
+    </div>
+
+    <!-- Data Structure -->
+    <div class="diagram-section">
+      <h2>📦 Data Structure</h2>
+      <pre class="mermaid">
+graph LR
+    subgraph TodoObject["📝 Todo Object"]
+        A1["id: string<br/>'123-abc'"] --> A["Todo"]
+        A2["text: string<br/>'Buy milk'"] --> A
+        A3["completed: boolean<br/>false"] --> A
+    end
+
+    subgraph TodoArray["📋 Todos Array (localStorage)"]
+        B1["Todo 1"] --> B["[Todo, Todo, Todo]"]
+        B2["Todo 2"] --> B
+        B3["Todo 3"] --> B
+    end
+
+    subgraph localStorage["💾 localStorage"]
+        C["'todos'"] --> D["JSON String"]
+    end
+
+    B --> C
+    D -->|JSON.parse| B
+
+    style A fill:#6366f1,color:#fff
+    style B fill:#22c55e,color:#fff
+    style C fill:#f59e0b,color:#fff
+      </pre>
+    </div>
+
+    <!-- Component Hierarchy -->
+    <div class="diagram-section">
+      <h2>🧱 Component Hierarchy</h2>
+      <pre class="mermaid">
+graph TB
+    App["📱 App.jsx<br/>(Main Component)"]
+    App --> Form["📝 TodoForm<br/>(Input)"]
+    App --> Filter["🔍 TodoFilter<br/>(Filter Buttons)"]
+    App --> List["📋 TodoList<br/>(List Container)"]
+
+    List --> Item1["📌 TodoItem 1"]
+    List --> Item2["📌 TodoItem 2"]
+    List --> Item3["📌 TodoItem N..."]
+
+    Item1 --> CB1["☑️ Checkbox"]
+    Item1 --> TXT1["📝 Text"]
+    Item1 --> ACT1["✏️🗑️ Actions"]
+
+    Item2 --> CB2["☑️ Checkbox"]
+    Item2 --> TXT2["📝 Text"]
+    Item2 --> ACT2["✏️🗑️ Actions"]
+
+    Hook["🪝 useLocalStorage<br/>('todos', initial)"]
+
+    App --> Hook
+    Hook --> LS["💾 localStorage"]
+
+    style App fill:#6366f1,color:#fff
+    style Hook fill:#f59e0b,color:#fff
+    style LS fill:#22c55e,color:#fff
+      </pre>
+    </div>
+  </div>
+
+  <script>
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: 'dark',
+      flowchart: {
+        useMaxWidth: true,
+        htmlLabels: true,
+        curve: 'basis'
+      },
+      themeVariables: {
+        primaryColor: '#6366f1',
+        primaryTextColor: '#fff',
+        primaryBorderColor: '#4f46e5',
+        lineColor: '#64748b',
+        secondaryColor: '#22c55e',
+        tertiaryColor: '#1e293b'
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+/* Global styles - minimal, let App.css handle everything */
+#root {
+  width: 100%;
+}
